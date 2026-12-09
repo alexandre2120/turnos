@@ -249,11 +249,42 @@ enum Arrumar {
         }
     }
 
+    /// Explica a permissão e abre o painel certo das Definições do Sistema.
+    static func pedirAcessibilidade() {
+        let a = NSAlert()
+        a.messageText = L("O Turnos precisa de Acessibilidade para arrumar as janelas",
+                          "Turnos needs Accessibility to arrange windows")
+        a.informativeText = L("""
+            1. Carrega em "Abrir Definições". Abre o painel certo: em Privacidade e segurança chama-se "Acessibilidade" ou, nas versões mais recentes do macOS, "Proteção do sistema e das apps" (System & App Protection Override).
+            2. Procura o Turnos na lista e liga o interruptor.
+            3. Se não estiver na lista, carrega em + por baixo da lista e escolhe Turnos em Aplicações.
+            4. Se já estava ligado e continua a falhar, remove-o com − e volta a pô-lo (acontece depois de atualizar a app).
+            Depois volta a carregar em Colunas, Grelha ou Principal a 2/3.
+            """, """
+            1. Click "Open Settings". It opens the right pane: in Privacy & Security it is called "Accessibility" or, on recent macOS versions, "System & App Protection Override".
+            2. Find Turnos in the list and turn on its switch.
+            3. If it is not in the list, click + below the list and choose Turnos in Applications.
+            4. If it was already on and still fails, remove it with − and add it again (this happens after updating the app).
+            Then click Columns, Grid or First at 2/3 again.
+            """)
+        a.addButton(withTitle: L("Abrir Definições", "Open Settings"))
+        a.addButton(withTitle: L("Mostrar o Turnos no Finder", "Show Turnos in Finder"))
+        a.addButton(withTitle: L("Cancelar", "Cancel"))
+        NSApp.activate()
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            _ = confiavel(pedir: true)   // põe o Turnos na lista da Acessibilidade
+            let u = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+            if let url = URL(string: u) { NSWorkspace.shared.open(url) }
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        default: break
+        }
+    }
+
     static func lado(a d: Disposicao) {
-        guard confiavel(pedir: true) else {
-            alerta(L("Falta a permissão de Acessibilidade", "Accessibility permission needed"),
-                   L("Em Definições do Sistema > Privacidade e segurança > Acessibilidade, ativa o Turnos e tenta outra vez.",
-                     "In System Settings > Privacy & Security > Accessibility, turn on Turnos and try again."))
+        guard confiavel(pedir: false) else {
+            pedirAcessibilidade()
             return
         }
         let correr = Claude.aCorrer()
@@ -621,6 +652,9 @@ final class Controlador: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch u.host {
         case "abrir": if let p = Loja.shared.perfis.first(where: { $0.id == id }) { Claude.abrir(p) }
         case "gestor": mostrarGestor()
+        case "acessibilidade":
+            _ = Arrumar.confiavel(pedir: true)
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(url) }
         case "atalho": if let p = Loja.shared.perfis.first(where: { $0.id == id }) { Dock.criarAtalho(p) }
         case "lado": Arrumar.lado(a: id == "grelha" ? .grelha : id == "dois-tercos" ? .principalDoisTercos : .colunas)
         default: break

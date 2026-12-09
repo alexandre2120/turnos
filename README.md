@@ -14,7 +14,7 @@
 * **Menu bar.** Every profile with a dot in its colour and a check mark when it is open, side-by-side layouts, profile management and *Open at login*.
 * **Keyboard shortcuts.** ⌃⌘1 to ⌃⌘9 open the profile in that position, or bring it to the front. No permissions needed.
 * **Dock icons.** *Manage profiles… › ⋯ › Add to Dock* creates a small app in `~/Applications/Turnos/` with a coloured icon and pins it to the Dock. (The Claude window itself keeps the Claude icon.)
-* **Side by side.** Columns, grid, or the first profile at two thirds, for all open profiles. Needs the Accessibility permission.
+* **Side by side.** Columns, grid, or the first profile at two thirds, for all open profiles. Needs the Accessibility permission (System Settings › Privacy & Security › Accessibility, called *System & App Protection Override* on recent macOS). Turnos shows a button that opens that pane.
 * **Claude Code per profile.** `turnos-code <profile> [claude arguments]` starts `claude` with that profile's `CLAUDE_CONFIG_DIR`, so each profile keeps its own Claude Code sign-in. Skills, agents, commands, plugins, `settings.json`, `CLAUDE.md` and `keybindings.json` are shared with `~/.claude` through symbolic links, and the MCP servers in `~/.claude.json` are copied in on every start. Your account login is never copied. A profile's Claude Desktop also starts with that `CLAUDE_CONFIG_DIR`.
 * **English and Portuguese.** The interface follows the Mac's language. To force one: `defaults write io.github.alexandre2120.turnos AppleLanguages -array pt-PT` (or `en`).
 
@@ -33,7 +33,7 @@ cd turnos
 ./construir.sh
 ```
 
-The script builds a universal app, signs it locally (ad hoc), installs it in `~/Applications/Turnos.app`, installs `turnos-code` in `~/.local/bin` and opens it. Turnos lives in the menu bar and registers itself to open at login. Make sure `~/.local/bin` is on your `PATH` to use `turnos-code`.
+The script builds a universal app, signs it locally (ad hoc), installs it in `/Applications/Turnos.app` (or `~/Applications` if `/Applications` is not writable), installs `turnos-code` in `~/.local/bin` and opens it. Turnos lives in the menu bar and registers itself to open at login. Make sure `~/.local/bin` is on your `PATH` to use `turnos-code`.
 
 To update: `git pull && ./construir.sh`.
 
@@ -48,7 +48,7 @@ To update: `git pull && ./construir.sh`.
 
 | What | Where |
 |---|---|
-| App | `~/Applications/Turnos.app` |
+| App | `/Applications/Turnos.app` |
 | Command | `~/.local/bin/turnos-code` |
 | Profile list | `~/Library/Application Support/Turnos/perfis.json` |
 | Profile data | `~/Library/Application Support/Turnos/Perfis/<id>/{desktop,code}` |
@@ -69,7 +69,7 @@ Removing a profile removes it from the list and deletes its Dock shortcut. **Its
 Quit Turnos from its menu (this gives `claude://` back to Claude), then:
 
 ```bash
-rm -rf ~/Applications/Turnos.app ~/Applications/Turnos ~/.local/bin/turnos-code
+rm -rf /Applications/Turnos.app ~/Applications/Turnos.app ~/Applications/Turnos ~/.local/bin/turnos-code
 rm -rf ~/Library/Application\ Support/Turnos   # deletes every profile's data
 ```
 
@@ -91,7 +91,7 @@ Corre várias contas do Claude Desktop e do Claude Code ao mesmo tempo no Mac.
 
 * **Perfis.** Cada perfil (nome e cor) abre o Claude Desktop oficial com pasta de dados própria (`--user-data-dir`). Sessão, conversas e definições ficam separadas e os perfis correm em simultâneo. O perfil **Principal** é o teu Claude de sempre. O Claude nunca é alterado nem reassinado.
 * **O login vai para o perfil certo.** O navegador devolve o login num link `claude://` e o macOS entrega-o sempre ao primeiro Claude aberto. O Turnos fica dono do esquema `claude://` e reenvia cada link, por Apple Event dirigido ao processo, para o último Claude que usaste. Desliga-se no menu (*Levar o login ao perfil ativo*); ao desligar, ou ao sair do Turnos pelo menu, o esquema volta para o Claude.
-* **Barra de menus**, **atalhos ⌃⌘1 a ⌃⌘9**, **ícones coloridos na Dock** e **janelas lado a lado** (colunas, grelha ou o primeiro a 2/3; precisa de Acessibilidade).
+* **Barra de menus**, **atalhos ⌃⌘1 a ⌃⌘9**, **ícones coloridos na Dock** e **janelas lado a lado** (colunas, grelha ou o primeiro a 2/3; precisa de Acessibilidade, que nas versões recentes do macOS se chama *System & App Protection Override*; o Turnos tem um botão que abre esse painel).
 * **Claude Code por perfil.** `turnos-code <perfil> [argumentos do claude]` arranca o `claude` com o `CLAUDE_CONFIG_DIR` do perfil, com sessão própria. Partilha com `~/.claude` as skills, agentes, comandos, plugins, `settings.json`, `CLAUDE.md` e `keybindings.json`, e copia os servidores MCP de `~/.claude.json`. A sessão da conta nunca é copiada.
 * **Inglês e português**, conforme a língua do Mac. Para fixar uma: `defaults write io.github.alexandre2120.turnos AppleLanguages -array pt-PT`.
 
@@ -103,7 +103,7 @@ cd turnos
 ./construir.sh
 ```
 
-Precisa de macOS 14 ou mais recente, do Claude Desktop oficial e das Command Line Tools do Xcode. O script compila, assina localmente, instala em `~/Applications/Turnos.app` e o comando em `~/.local/bin`, e abre a app na barra de menus.
+Precisa de macOS 14 ou mais recente, do Claude Desktop oficial e das Command Line Tools do Xcode. O script compila, assina localmente, instala em `/Applications/Turnos.app` e o comando em `~/.local/bin`, e abre a app na barra de menus.
 
 ### Usar
 

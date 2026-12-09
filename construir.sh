@@ -26,8 +26,15 @@ mkdir -p "$HOME/.local/bin"
 install -m 755 turnos-code "$HOME/.local/bin/turnos-code"
 pkill -x Turnos 2>/dev/null || true
 sleep 0.5
-rm -rf "$HOME/Applications/Turnos.app"
-cp -R "$APP" "$HOME/Applications/Turnos.app"
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$HOME/Applications/Turnos.app"
-open "$HOME/Applications/Turnos.app"
-echo "Installed: ~/Applications/Turnos.app and ~/.local/bin/turnos-code"
+# /Applications when writable (it is the folder System Settings shows first), else ~/Applications
+DEST="/Applications"; [[ -w /Applications ]] || DEST="$HOME/Applications"
+LS=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if [[ "$DEST" == "/Applications" && -d "$HOME/Applications/Turnos.app" ]]; then
+  "$LS" -u "$HOME/Applications/Turnos.app" 2>/dev/null || true
+  rm -rf "$HOME/Applications/Turnos.app"
+fi
+rm -rf "$DEST/Turnos.app"
+cp -R "$APP" "$DEST/Turnos.app"
+"$LS" -f "$DEST/Turnos.app"
+open "$DEST/Turnos.app"
+echo "Installed: $DEST/Turnos.app and ~/.local/bin/turnos-code"
