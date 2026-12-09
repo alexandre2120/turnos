@@ -1,0 +1,69 @@
+#!/bin/zsh
+# turnos-code: start Claude Code with a Turnos profile's account.
+# Usage: turnos-code <profile> [claude arguments]
+#        turnos-code --list
+#        turnos-code --prepare <profile>   (only prepares the folder; used by the app)
+# (PT) Arranca o Claude Code com a conta de um perfil do Turnos.
+# Cada perfil tem a sua pasta CLAUDE_CONFIG_DIR (sessão própria nas Chaves do macOS).
+# Partilha com ~/.claude: skills, agentes, comandos, plugins, settings.json, CLAUDE.md,
+# keybindings.json, e copia os servidores MCP de ~/.claude.json. A sessão da conta nunca é copiada.
+set -euo pipefail
+# Língua: a da app Turnos se tiver uma própria, senão a do Mac
+LINGUA=$(defaults read io.github.alexandre2120.turnos AppleLanguages 2>/dev/null | sed -n 2p || true)
+[[ -z "$LINGUA" ]] && LINGUA=$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p || true)
+PT=""; [[ "$LINGUA" == *pt* ]] && PT=1
+msg() { if [[ -n "$PT" ]]; then print -r -- "$1"; else print -r -- "$2"; fi }
+BASE="$HOME/Library/Application Support/Turnos"
+FICHEIRO="$BASE/perfis.json"
+
+resolver() {  # nome ou id -> id
+  /usr/bin/python3 -I - "$FICHEIRO" "$1" <<'PY'
+import json, sys, unicodedata
+def n(s): return unicodedata.normalize("NFKD", s).encode("ascii","ignore").decode().lower().strip()
+perfis = json.load(open(sys.argv[1])); q = n(sys.argv[2])
+for p in perfis:
+    if n(p["id"]) == q or n(p["nome"]) == q:
+        print(p["id"] + ("\t1" if p.get("principal") else "\t0")); sys.exit(0)
+sys.exit(1)
+PY
+}
+
+preparar() {  # id
+  local DIR="$BASE/Perfis/$1/code"
+  mkdir -p "$DIR"
+  for nome in skills agents commands plugins settings.json CLAUDE.md keybindings.json; do
+    if [[ -e "$HOME/.claude/$nome" && ! -e "$DIR/$nome" && ! -L "$DIR/$nome" ]]; then
+      ln -s "$HOME/.claude/$nome" "$DIR/$nome"
+    fi
+  done
+  /usr/bin/python3 -I - "$HOME/.claude.json" "$DIR/.claude.json" <<'PY'
+import json, os, sys
+origem, destino = sys.argv[1], sys.argv[2]
+try: mcp = json.load(open(origem)).get("mcpServers", {})
+except Exception: mcp = {}
+try: d = json.load(open(destino))
+except Exception: d = {}
+if d.get("mcpServers") != mcp:
+    d["mcpServers"] = mcp
+    tmp = destino + ".tmp"
+    with open(tmp, "w") as f: json.dump(d, f, indent=2)
+    os.replace(tmp, destino)
+PY
+  print -r -- "$DIR"
+}
+
+[[ -f "$FICHEIRO" ]] || { msg "Ainda não há perfis: abre a app Turnos primeiro." "No profiles yet: open the Turnos app first." >&2; exit 1; }
+
+case "${1:-}" in
+  ""|-h|--help) sed -n 2,5p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --list|--lista) /usr/bin/python3 -I -c 'import json,sys
+for p in json.load(open(sys.argv[1])): print(p["id"].ljust(20), p["nome"])' "$FICHEIRO"; exit 0 ;;
+  --prepare|--preparar) shift; preparar "$1" >/dev/null; exit 0 ;;
+esac
+
+R=$(resolver "$1") || { msg "Perfil desconhecido: $1 (vê turnos-code --list)" "Unknown profile: $1 (see turnos-code --list)" >&2; exit 1; }
+shift
+ID=${R%%$'\t'*}; PRINCIPAL=${R##*$'\t'}
+if [[ "$PRINCIPAL" == 1 ]]; then exec claude "$@"; fi
+DIR=$(preparar "$ID")
+CLAUDE_CONFIG_DIR="$DIR" exec claude "$@"
